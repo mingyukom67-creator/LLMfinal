@@ -1,0 +1,23 @@
+{
+ "parser": "grounded",
+ "alignment": {
+  "evidence": 5862,
+  "grounded_evidence": 2572,
+  "facts": 2952,
+  "grounded_facts": 1919
+ },
+ "grounding": {
+  "grounded_idf": 4362,
+  "grounded_align": 10,
+  "dropped": 1490
+ },
+ "stories": 244,
+ "skipped": 6,
+ "train": 660,
+ "val": 72,
+ "by_task": {
+  "write": 244,
+  "solve": 244,
+  "parse": 244
+ }
+}

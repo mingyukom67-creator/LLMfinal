@@ -1,0 +1,92 @@
+{
+  "label": "finetuned",
+  "cases": 6,
+  "passed": 6,
+  "scope": "유형당 1건. JSON/한국어/장소 포함/코드 추리 구조 검사. 의미 일관성과 재미를 보증하는 벤치마크가 아님.",
+  "results": [
+    {
+      "category": "도난",
+      "success": true,
+      "title": "마을 극장의 초연 대본의 진실",
+      "logic_errors": [],
+      "model": "kakaocorp/kanana-1.5-2.1b-instruct-2505",
+      "revision": "7df4bc35ccd610e451809d7106e1c3cf82bfd44c",
+      "adapter": "C:\\Users\\mingy\\OneDrive\\바탕 화면\\코덱스\\korean-case-model\\models\\case-lora",
+      "device": "cuda",
+      "attempts": 1,
+      "output_tokens": 178,
+      "elapsed_seconds": 7.33,
+      "mode": "local_llm"
+    },
+    {
+      "category": "실종",
+      "success": true,
+      "title": "지역 축제의 자원봉사자를 위한 점검",
+      "logic_errors": [],
+      "model": "kakaocorp/kanana-1.5-2.1b-instruct-2505",
+      "revision": "7df4bc35ccd610e451809d7106e1c3cf82bfd44c",
+      "adapter": "C:\\Users\\mingy\\OneDrive\\바탕 화면\\코덱스\\korean-case-model\\models\\case-lora",
+      "device": "cuda",
+      "attempts": 1,
+      "output_tokens": 151,
+      "elapsed_seconds": 5.84,
+      "mode": "local_llm"
+    },
+    {
+      "category": "사기",
+      "success": true,
+      "title": "문화 행사 수상 경력의 진실",
+      "logic_errors": [],
+      "model": "kakaocorp/kanana-1.5-2.1b-instruct-2505",
+      "revision": "7df4bc35ccd610e451809d7106e1c3cf82bfd44c",
+      "adapter": "C:\\Users\\mingy\\OneDrive\\바탕 화면\\코덱스\\korean-case-model\\models\\case-lora",
+      "device": "cuda",
+      "attempts": 1,
+      "output_tokens": 170,
+      "elapsed_seconds": 6.47,
+      "mode": "local_llm"
+    },
+    {
+      "category": "협박편지",
+      "success": true,
+      "title": "공연 포기를 요구하는 익명의 편지의 진실",
+      "logic_errors": [],
+      "model": "kakaocorp/kanana-1.5-2.1b-instruct-2505",
+      "revision": "7df4bc35ccd610e451809d7106e1c3cf82bfd44c",
+      "adapter": "C:\\Users\\mingy\\OneDrive\\바탕 화면\\코덱스\\korean-case-model\\models\\case-lora",
+      "device": "cuda",
+      "attempts": 1,
+      "output_tokens": 188,
+      "elapsed_seconds": 7.15,
+      "mode": "local_llm"
+    },
+    {
+      "category": "훼손",
+      "success": true,
+      "title": "마을 역사 지도의 진실",
+      "logic_errors": [],
+      "model": "kakaocorp/kanana-1.5-2.1b-instruct-2505",
+      "revision": "7df4bc35ccd610e451809d7106e1c3cf82bfd44c",
+      "adapter": "C:\\Users\\mingy\\OneDrive\\바탕 화면\\코덱스\\korean-case-model\\models\\case-lora",
+      "device": "cuda",
+      "attempts": 1,
+      "output_tokens": 171,
+      "elapsed_seconds": 6.36,
+      "mode": "local_llm"
+    },
+    {
+      "category": "살인",
+      "success": true,
+      "title": "문화재 연구 모임의 책임자의 진술",
+      "logic_errors": [],
+      "model": "kakaocorp/kanana-1.5-2.1b-instruct-2505",
+      "revision": "7df4bc35ccd610e451809d7106e1c3cf82bfd44c",
+      "adapter": "C:\\Users\\mingy\\OneDrive\\바탕 화면\\코덱스\\korean-case-model\\models\\case-lora",
+      "device": "cuda",
+      "attempts": 1,
+      "output_tokens": 176,
+      "elapsed_seconds": 6.62,
+      "mode": "local_llm"
+    }
+  ]
+}

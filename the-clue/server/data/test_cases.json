@@ -1,0 +1,190 @@
+[
+ {
+  "theme": "theft",
+  "level": 1,
+  "places": [
+   {
+    "place_id": "place_01",
+    "name": "덕수궁",
+    "category": "관광명소",
+    "lat": 37.5655638710672,
+    "lng": 126.974894754989
+   },
+   {
+    "place_id": "place_02",
+    "name": "수수꽃다리공원",
+    "category": "공원",
+    "lat": 37.562345519652,
+    "lng": 126.974929790103
+   },
+   {
+    "place_id": "place_03",
+    "name": "서소문파출소",
+    "category": "공공기관",
+    "lat": 37.5638232673799,
+    "lng": 126.975470324112
+   }
+  ],
+  "case": {
+   "title": "학교 앞 문구점의 비밀",
+   "summary": "학교 앞 문구점의 금고가 사라진 사건. 주인의 조카와 중학생, 납품 업체 직원, 그리고 분식집 사장이 용의자로 지목된다.",
+   "prologue": "문구점 주인의 조카가 주인에게 빚을 갚아 주려 했지만, 문구점에서 일하는 도중 금고를 훔쳐 도망갔다. 주인은 이를 눈치채지 못한 채 조카의 알리바이를 믿었다.",
+   "crime_place_id": "place_03",
+   "time_window": {
+    "start": "14:00",
+    "end": "15:30"
+   },
+   "culprit_id": "s1",
+   "suspects": [
+    {
+     "id": "s1",
+     "name": "김민수",
+     "role": "문구점 주인 조카",
+     "means": true,
+     "motive": true,
+     "opportunity": true,
+     "alibi": "그 시간엔 PC방에서 게임을 하고 있었어요.",
+     "secret": "그 시간에 문구점에서 금고를 훔쳤어요.",
+     "first_line": "안녕하세요, 저는 그날 PC방에 있었어요.",
+     "knowledge_card": [
+      "문구점 주인은 저의 빚을 알고 있었습니다.",
+      "금고 안에는 많은 돈이 들어있었습니다.",
+      "주인은 저를 믿어 주셨습니다.",
+      "PC방에서 사건이 일어난 후 금고를 숨겼습니다.",
+      "금고는 조리대 아래에 고정되어 있었어요."
+     ]
+    },
+    {
+     "id": "s2",
+     "name": "이지영",
+     "role": "옆 분식집 사장",
+     "means": true,
+     "motive": true,
+     "opportunity": false,
+     "alibi": "분식집에서 손님을 받고 있었어요.",
+     "secret": "",
+     "first_line": "분식집에서 그날 손님을 받고 있었어요.",
+     "knowledge_card": [
+      "문구점 주인에게 가게 열쇠를 맡아 두었습니다.",
+      "분식집 손님들이 저를 증언해 줄 수 있습니다.",
+      "문구점 주인과는 오래된 친구 사이입니다."
+     ]
+    },
+    {
+     "id": "s3",
+     "name": "박지환",
+     "role": "근처 중학생",
+     "means": true,
+     "motive": true,
+     "opportunity": false,
+     "alibi": "친구들과 함께 공원에서 놀고 있었어요.",
+     "secret": "",
+     "first_line": "저는 그날 친구들과 함께 공원에서 놀고 있었어요.",
+     "knowledge_card": [
+      "문구점에서 자주 놀러 다녔습니다.",
+      "그날따라 문구점에서 오래 머물렀어요.",
+      "중학생 친구들이 저를 증언해 줄 수 있습니다."
+     ]
+    },
+    {
+     "id": "s4",
+     "name": "최성훈",
+     "role": "납품 업체 직원",
+     "means": true,
+     "motive": true,
+     "opportunity": false,
+     "alibi": "납품을 완료하고 집으로 돌아갔어요.",
+     "secret": "",
+     "first_line": "저는 그날 납품을 완료하고 집으로 돌아갔어요.",
+     "knowledge_card": [
+      "그날 납품 확인서에 서명했습니다.",
+      "납품 확인서 시간은 정확히 기록되어 있습니다.",
+      "문구점에서 항상 납품을 해왔어요."
+     ]
+    }
+   ],
+   "timeline": [
+    {
+     "time": "14:15",
+     "actor": "s1",
+     "event": "문구점에서 금고를 훔치다",
+     "place_id": "place_03"
+    },
+    {
+     "time": "14:30",
+     "actor": "s1",
+     "event": "금고를 가방에 넣고 도망가다",
+     "place_id": "place_03"
+    },
+    {
+     "time": "14:45",
+     "actor": "s1",
+     "event": "덕수궁에서 가방이 무거워진다는 목격",
+     "place_id": "place_01"
+    },
+    {
+     "time": "15:10",
+     "actor": "s1",
+     "event": "PC방에서 금고를 숨기다",
+     "place_id": "place_02"
+    }
+   ],
+   "clues": [
+    {
+     "id": "c1",
+     "place_id": "place_03",
+     "fact": "서소문파출소에서 금고는 바닥에 고정되어 있었고 나사가 풀려 있다.",
+     "contradicts": null,
+     "requires": []
+    },
+    {
+     "id": "c2",
+     "place_id": "place_01",
+     "fact": "덕수궁에서 조카 김민수의 가방이 그날따라 무거웠다는 목격.",
+     "contradicts": "s1.alibi",
+     "requires": []
+    },
+    {
+     "id": "c3",
+     "place_id": "place_02",
+     "fact": "수수꽃다리공원에서 PC방 결제 기록이 사건 직후 몰려 있음.",
+     "contradicts": null,
+     "requires": []
+    }
+   ],
+   "solution": {
+    "culprit_id": "s1",
+    "key_clues": [
+     "c2",
+     "c3"
+    ]
+   },
+   "explanation": "문구점 주인의 조카 김민수는 빚을 갚아 주려 했지만 결국 금고를 훔쳤다. 조리대 아래 고정된 금고를 훔치기 위해 나사를 풀고, 덕수궁에서 가방이 무거워진다는 목격을 받았으며, PC방에서 금고를 숨겼다. 주인은 조카의 빚을 알고 있었지만 이를 알리바이로 이용했다.",
+   "meta": {
+    "tier": "free",
+    "model": "qwen2.5:14b",
+    "theme": "theft",
+    "source": "사건 틀 theft-01 (1단계)",
+    "difficulty": 1
+   }
+  },
+  "template": {
+   "id": "theft-01",
+   "level": 1,
+   "title": "학교 앞 문구점 금고",
+   "answer_type": "culprit",
+   "suspects": 4,
+   "clues": 3,
+   "key_clues": 3,
+   "traps": 0,
+   "false_alibis": 0,
+   "question_bonus": 4
+  },
+  "too_easy": false,
+  "models": {
+   "design": "qwen2.5:14b",
+   "solver": "qwen2.5:14b"
+  },
+  "made_at": "2026-12-08 15:48"
+ }
+]

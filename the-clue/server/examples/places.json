@@ -1,0 +1,7 @@
+[
+  {"place_id": "place_01", "name": "한빛마트24", "category": "편의점", "lat": 37.5678, "lng": 126.9725},
+  {"place_id": "place_02", "name": "카페 모퉁이", "category": "카페", "lat": 37.5713, "lng": 126.9804},
+  {"place_id": "place_03", "name": "은행마을 관리사무소", "category": "관리사무소", "lat": 37.5655, "lng": 126.9851},
+  {"place_id": "place_04", "name": "은행나무 버스정류장", "category": "정류장", "lat": 37.5616, "lng": 126.9749},
+  {"place_id": "place_05", "name": "은행나무 정자", "category": "공원", "lat": 37.5671, "lng": 126.9786}
+]

@@ -1,0 +1,17 @@
+{
+ "alignment": {
+  "evidence": 5862,
+  "grounded_evidence": 2572,
+  "facts": 2952,
+  "grounded_facts": 1919
+ },
+ "stories": 246,
+ "skipped": 4,
+ "train": 666,
+ "val": 72,
+ "by_task": {
+  "write": 246,
+  "solve": 246,
+  "parse": 246
+ }
+}

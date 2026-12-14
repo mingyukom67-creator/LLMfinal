@@ -1,0 +1,10 @@
+# 파인튜닝용 (GPU 권장). 서버 실행에는 필요 없습니다.
+torch>=2.4
+transformers>=5.0
+peft>=0.22
+trl>=1.19
+datasets>=3.0
+accelerate>=1.0
+bitsandbytes>=0.45 ; platform_system == "Linux"
+pydantic>=2.7
+tokenizers

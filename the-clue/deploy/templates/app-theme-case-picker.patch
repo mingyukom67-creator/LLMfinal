@@ -1,0 +1,651 @@
+From e002f49d9ac7f231bb8fd95efa20230c670ae1f5 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 3 Dec 2026 04:48:15 +0000
+Subject: [PATCH 1/2] =?UTF-8?q?=EC=83=88=20=EC=82=AC=EA=B1=B4:=20=ED=85=8C?=
+ =?UTF-8?q?=EB=A7=88=20=ED=95=98=EB=82=98=20=EC=84=A0=ED=83=9D,=20?=
+ =?UTF-8?q?=EC=82=AC=EA=B1=B4=200~10(0=20=EB=AC=B4=EC=9E=91=EC=9C=84,=20?=
+ =?UTF-8?q?=ED=81=B4=EC=88=98=EB=A1=9D=20=EC=96=B4=EB=A0=A4=EC=9B=80)=20?=
+ =?UTF-8?q?=EC=84=A0=ED=83=9D.=20case=5Fno=EB=A5=BC=20=EC=84=9C=EB=B2=84?=
+ =?UTF-8?q?=EB=A1=9C=20=EB=B3=B4=EB=83=84?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01DHHLp6QgAhtpHHTF1W5Gp7
+---
+ src/api/types.ts         |  4 +-
+ src/app/new.tsx          | 90 +++++++++++++++++++++++---------------
+ src/lib/caseTemplates.ts | 94 ++++++++++++++++++++++++++++++++++++++++
+ tsconfig.json            |  9 +++-
+ 4 files changed, 159 insertions(+), 38 deletions(-)
+ create mode 100644 src/lib/caseTemplates.ts
+
+diff --git a/src/api/types.ts b/src/api/types.ts
+index 942e4bc..911bdca 100644
+--- a/src/api/types.ts
++++ b/src/api/types.ts
+@@ -49,8 +49,10 @@ export interface CreateGameReq extends LatLng {
+   duration_min: 40 | 60;
+   difficulty: Difficulty;
+   radius_m: 500 | 1000;
+-  /** 1개 이상. 서버가 이 중 하나를 골라 사건을 만듭니다 */
++  /** 고른 테마(앱은 하나만 보냅니다. 예전 서버와 맞추려고 배열 형태 유지) */
+   themes: Theme[];
++  /** 테마 안의 사건 번호. 0 = 무작위, 1~10 = 미리 만든 사건 틀(클수록 어려움) */
++  case_no?: number;
+   tier: Tier;
+ }
+ export interface CreateGameRes {
+diff --git a/src/app/new.tsx b/src/app/new.tsx
+index c21e2a1..b6edba9 100644
+--- a/src/app/new.tsx
++++ b/src/app/new.tsx
+@@ -4,11 +4,12 @@ import { router, useLocalSearchParams } from 'expo-router';
+ import { useEffect, useState } from 'react';
+ import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+ import { api } from '@/api/client';
+-import type { Difficulty, Theme, Tier } from '@/api/types';
++import type { Theme, Tier } from '@/api/types';
+ import { KakaoMap } from '@/components/kakao/KakaoMap';
+ import { Button, Card, ErrorText, Screen, SectionLabel, Segmented } from '@/components/ui';
+ import { DEFAULT_LOCATION } from '@/lib/geo';
+ import { PLAYER_OPTIONS, Players, questionsFor, suspectsFor } from '@/lib/players';
++import { CASE_NUMBERS, CASE_TITLES, difficultyFor, levelLabel } from '@/lib/caseTemplates';
+ import { THEMES } from '@/lib/themes';
+ import { useLocation } from '@/state/location';
+ import { useSession } from '@/state/session';
+@@ -34,11 +35,11 @@ export default function NewGameScreen() {
+   const params = useLocalSearchParams<{ error?: string }>();
+   const { position, permission } = useLocation();
+   const { setGameId } = useSession();
+-  const [themes, setThemes] = useState<Theme[]>(['theft', 'missing']);
++  const [theme, setTheme] = useState<Theme>('theft');
++  const [caseNo, setCaseNo] = useState<number>(0);
+   const [tier, setTier] = useState<Tier>('free');
+   const [players, setPlayers] = useState<Players>(4);
+   const [duration, setDuration] = useState<40 | 60>(40);
+-  const [difficulty, setDifficulty] = useState<Difficulty>(2);
+   const [radius, setRadius] = useState<500 | 1000>(1000);
+   const [address, setAddress] = useState<string | null>(null);
+   const [busy, setBusy] = useState(false);
+@@ -65,9 +66,10 @@ export default function NewGameScreen() {
+         lng: here.lng,
+         players,
+         duration_min: duration,
+-        difficulty,
++        difficulty: difficultyFor(caseNo),
+         radius_m: radius,
+-        themes,
++        themes: [theme],
++        case_no: caseNo,
+         tier,
+       });
+       setGameId(res.game_id);
+@@ -79,15 +81,17 @@ export default function NewGameScreen() {
+     }
+   }
+ 
+-  const toggleTheme = (id: Theme) => setThemes((t) => (t.includes(id) ? t.filter((x) => x !== id) : [...t, id]));
+-  const allOn = themes.length === THEMES.length;
++  const pickTheme = (id: Theme) => {
++    setTheme(id);
++    setCaseNo(0);
++  };
+ 
+   const walkMin = Math.round((radius * 2 * 1.3) / 70); // 대략 지름을 굽은 길로 걷는 시간
+ 
+   return (
+-    <Screen footer={<><Button label="이 동네로 사건 만들기" icon="🕵️" onPress={create} loading={busy} disabled={themes.length === 0} /><ErrorText>{error}</ErrorText></>}>
++    <Screen footer={<><Button label="이 동네로 사건 만들기" icon="🕵️" onPress={create} loading={busy} /><ErrorText>{error}</ErrorText></>}>
+       <Text style={font.title}>새 사건 만들기</Text>
+-      <Text style={[font.small, { marginTop: 4 }]}>지금 있는 곳을 중심으로 고른 테마 중 하나로 사건을 만들어요.</Text>
++      <Text style={[font.small, { marginTop: 4 }]}>지금 있는 곳을 중심으로, 고른 테마와 사건으로 이야기를 만들어요.</Text>
+ 
+       <SectionLabel>현재 위치</SectionLabel>
+       <Card style={styles.locCard}>
+@@ -101,21 +105,16 @@ export default function NewGameScreen() {
+         </View>
+       </Card>
+ 
+-      <View style={styles.themeHead}>
+-        <SectionLabel>사건 테마 (여러 개 선택)</SectionLabel>
+-        <Pressable onPress={() => setThemes(allOn ? [] : THEMES.map((t) => t.id))} hitSlop={8}>
+-          <Text style={styles.allBtn}>{allOn ? '모두 해제' : '모두 선택'}</Text>
+-        </Pressable>
+-      </View>
++      <SectionLabel>사건 테마 (하나 선택)</SectionLabel>
+       <View style={styles.themeGrid}>
+         {THEMES.map((t) => {
+-          const on = themes.includes(t.id);
++          const on = theme === t.id;
+           return (
+             <Pressable
+               key={t.id}
+-              accessibilityRole="checkbox"
+-              accessibilityState={{ checked: on }}
+-              onPress={() => toggleTheme(t.id)}
++              accessibilityRole="radio"
++              accessibilityState={{ selected: on }}
++              onPress={() => pickTheme(t.id)}
+               style={[styles.theme, on && styles.themeOn]}
+             >
+               <Text style={[styles.themeLabel, on && { color: colors.accent }]}>{t.label}</Text>
+@@ -127,9 +126,31 @@ export default function NewGameScreen() {
+           );
+         })}
+       </View>
+-      <Text style={[font.small, { marginTop: space.sm, color: themes.length ? colors.textMute : colors.danger }]}>
+-        {themes.length ? `${themes.length}개 선택 · 이 중 동네에 맞는 테마로 사건을 만들어요` : '테마를 하나 이상 골라 주세요'}
+-      </Text>
++
++      <SectionLabel>사건 고르기 (0 무작위 · 10에 가까울수록 어려움)</SectionLabel>
++      <View style={styles.caseGrid}>
++        {CASE_NUMBERS.map((n) => {
++          const on = caseNo === n;
++          return (
++            <Pressable
++              key={n}
++              accessibilityRole="radio"
++              accessibilityState={{ selected: on }}
++              accessibilityLabel={n === 0 ? '무작위' : `${n}번 ${CASE_TITLES[theme][n - 1]}`}
++              onPress={() => setCaseNo(n)}
++              style={[styles.caseNo, on && styles.themeOn]}
++            >
++              <Text style={[styles.caseNoText, on && { color: colors.accent }]}>{n}</Text>
++            </Pressable>
++          );
++        })}
++      </View>
++      <Card style={{ marginTop: space.sm }}>
++        <Text style={font.body}>{caseNo === 0 ? '무작위 사건' : `${caseNo}. ${CASE_TITLES[theme][caseNo - 1]}`}</Text>
++        <Text style={font.small}>
++          {caseNo === 0 ? '이 테마의 10개 사건 중 하나를 골라 만들어요' : `난이도 ${levelLabel(caseNo)} · 장소와 인물은 내 동네에 맞게 새로 만들어요`}
++        </Text>
++      </Card>
+ 
+       <SectionLabel>생성 모델</SectionLabel>
+       <View style={styles.tierRow}>
+@@ -177,17 +198,6 @@ export default function NewGameScreen() {
+         ]}
+       />
+ 
+-      <SectionLabel>난이도</SectionLabel>
+-      <Segmented<Difficulty>
+-        value={difficulty}
+-        onChange={setDifficulty}
+-        options={[
+-          { label: '쉬움', value: 1, sub: '단서가 친절해요' },
+-          { label: '보통', value: 2, sub: '추리가 필요해요' },
+-          { label: '어려움', value: 3, sub: '함정 단서 있음' },
+-        ]}
+-      />
+-
+       <SectionLabel>반경</SectionLabel>
+       <Segmented<500 | 1000>
+         value={radius}
+@@ -228,9 +238,19 @@ const styles = StyleSheet.create({
+   tierName: { color: colors.text, fontWeight: '900', fontSize: 17 },
+   tierModel: { color: colors.textDim, fontSize: 12, fontWeight: '600', marginBottom: 2 },
+   tierPoint: { color: colors.textMute, fontSize: 11, lineHeight: 16 },
+-  themeHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
+-  allBtn: { color: colors.accent, fontSize: 12, fontWeight: '700', marginBottom: space.sm },
+   themeGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
++  caseGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
++  caseNo: {
++    width: 44,
++    height: 40,
++    borderRadius: 10,
++    borderWidth: 1.5,
++    borderColor: colors.border,
++    backgroundColor: colors.surface,
++    alignItems: 'center',
++    justifyContent: 'center',
++  },
++  caseNoText: { color: colors.text, fontWeight: '800', fontSize: 15 },
+   theme: {
+     width: '31.5%',
+     backgroundColor: colors.surface,
+diff --git a/src/lib/caseTemplates.ts b/src/lib/caseTemplates.ts
+new file mode 100644
+index 0000000..72a86a8
+--- /dev/null
++++ b/src/lib/caseTemplates.ts
+@@ -0,0 +1,94 @@
++import type { Theme } from '@/api/types';
++
++/** 테마별 미리 만든 사건 틀(1~10, 숫자가 클수록 어려움). 0은 무작위. 서버의 case_templates.json과 같은 순서입니다. */
++export const CASE_TITLES: Record<Theme, string[]> = {
++  theft: [
++    "학교 앞 문구점 금고",
++    "사라진 카페 금고",
++    "헬스장 사물함 시계",
++    "편의점 택배 보관함",
++    "꽃집 화분 실종",
++    "빵집 레시피 노트",
++    "공원 벤치의 사라진 카메라",
++    "세탁소의 사라진 드레스",
++    "주민센터 기부함",
++    "도서관 희귀본",
++  ],
++  missing: [
++    "이삿날 사라진 고양이",
++    "학원 버스를 놓친 아이",
++    "사라진 택배 기사",
++    "돌아오지 않은 강아지",
++    "고양이 카페의 실종",
++    "등산로의 실종자",
++    "축제날 사라진 마스코트",
++    "사라진 버스킹 가수",
++    "사라진 할아버지",
++    "앵무새는 어디로",
++  ],
++  fraud: [
++    "가짜 영수증",
++    "음식점 리뷰 조작",
++    "중고 거래 사기",
++    "가짜 쿠폰 북",
++    "바꿔치기된 반지",
++    "헬스장 회원권 사기",
++    "가짜 기부 행사",
++    "미술 학원 작품 바꿔치기",
++    "보험금 노린 접촉 사고",
++    "공동구매의 함정",
++  ],
++  threat: [
++    "오려 붙인 협박 편지",
++    "라디오 사연 협박",
++    "빈 상자 협박",
++    "학교 게시판의 익명 편지",
++    "반복되는 문자 협박",
++    "종이비행기 협박",
++    "익명 메일 협박",
++    "공원 관리소 협박",
++    "두 개의 편지",
++    "오래된 협박의 귀환",
++  ],
++  vandalism: [
++    "놀이터 그네 파손",
++    "자전거 타이어 펑크",
++    "주차된 차 긁기",
++    "카페 테라스 화분 깨기",
++    "벽화 위의 낙서",
++    "현수막 훼손",
++    "도서관 책 찢기",
++    "상점 유리창 금",
++    "공원 동상 페인트",
++    "이중 훼손",
++  ],
++  murder: [
++    "늦은 밤 공원의 비명",
++    "빵집 주방의 사고",
++    "서점의 마지막 손님",
++    "세탁소의 비밀",
++    "옥상의 추락",
++    "가라오케의 정전",
++    "동네 축제의 독",
++    "두 개의 알리바이",
++    "오래된 우물",
++    "완벽한 밀실",
++  ],
++};
++
++export const CASE_NUMBERS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
++
++export function levelLabel(n: number): string {
++  if (n === 0) return '무작위';
++  if (n <= 2) return '입문';
++  if (n <= 4) return '쉬움';
++  if (n <= 6) return '보통';
++  if (n <= 8) return '어려움';
++  return n === 9 ? '매우 어려움' : '최고 난도';
++}
++
++/** 서버의 기존 난이도(1~3)로 바꾼 값. 0(무작위)은 보통. */
++export function difficultyFor(n: number): 1 | 2 | 3 {
++  if (n === 0) return 2;
++  return n <= 4 ? 1 : n <= 7 ? 2 : 3;
++}
+diff --git a/tsconfig.json b/tsconfig.json
+index ec96c84..87adcaa 100644
+--- a/tsconfig.json
++++ b/tsconfig.json
+@@ -3,8 +3,13 @@
+   "compilerOptions": {
+     "strict": true,
+     "paths": {
+-      "@/*": ["./src/*"]
++      "@/*": [
++        "./src/*"
++      ]
+     }
+   },
+-  "include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts"]
++  "include": [
++    "**/*.ts",
++    "**/*.tsx"
++  ]
+ }
+-- 
+2.43.0
+
+
+From bc99c426a65de0ee7dfae016f531470b5588fcaf Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 3 Dec 2026 05:16:52 +0000
+Subject: [PATCH 2/2] =?UTF-8?q?=EB=8B=A8=EC=84=9C=20=EC=9E=A5=EC=86=8C=20?=
+ =?UTF-8?q?=EC=9E=90=EC=9C=A0=20=EB=B0=A9=EB=AC=B8,=20=EC=9A=A9=EC=9D=98?=
+ =?UTF-8?q?=EC=9E=90=20=EC=88=98=20=ED=91=9C=EC=8B=9C=20=EC=A0=9C=EA=B1=B0?=
+ =?UTF-8?q?,=20=ED=94=8C=EB=A0=88=EC=9D=B4=20=EC=8B=9C=EA=B0=84=EA=B3=BC?=
+ =?UTF-8?q?=20=EB=8B=A8=EC=84=9C=20=EC=88=98=20=EB=B6=84=EB=A6=AC,=20?=
+ =?UTF-8?q?=EC=82=AC=EA=B1=B4=20=EB=B2=88=ED=98=B8=EB=B3=84=20=EC=9A=A9?=
+ =?UTF-8?q?=EC=9D=98=EC=9E=90=20=EC=88=98?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01DHHLp6QgAhtpHHTF1W5Gp7
+---
+ src/api/client.ts           |  7 +++++--
+ src/api/mock.ts             | 31 +++++++++++++++----------------
+ src/api/types.ts            |  5 +++--
+ src/app/(tabs)/map.tsx      | 32 ++++++++++++++++++++++++++------
+ src/app/(tabs)/notebook.tsx |  2 +-
+ src/app/new.tsx             | 10 ++++++----
+ src/lib/caseTemplates.ts    |  6 ++++++
+ 7 files changed, 62 insertions(+), 31 deletions(-)
+
+diff --git a/src/api/client.ts b/src/api/client.ts
+index 73916b4..8c10629 100644
+--- a/src/api/client.ts
++++ b/src/api/client.ts
+@@ -33,7 +33,7 @@ export interface Api {
+   createGame(body: CreateGameReq): Promise<CreateGameRes>;
+   getStatus(gameId: string): Promise<GameStatusRes>;
+   getGame(gameId: string): Promise<GameBriefingRes>;
+-  getMap(gameId: string, here?: { lat: number; lng: number }): Promise<MapRes>;
++  getMap(gameId: string, here?: { lat: number; lng: number }, target?: string): Promise<MapRes>;
+   verify(gameId: string, body: VerifyReq): Promise<VerifyRes>;
+   getNotebook(gameId: string): Promise<NotebookRes>;
+   putMemo(gameId: string, text: string): Promise<void>;
+@@ -84,7 +84,10 @@ function createHttpApi(baseUrl: string): Api {
+     createGame: (b) => req('POST', '/games', b),
+     getStatus: (id) => req('GET', `/games/${id}/status`),
+     getGame: (id) => req('GET', `/games/${id}`),
+-    getMap: (id, here) => req('GET', `/games/${id}/map${here ? `?lat=${here.lat}&lng=${here.lng}` : ''}`),
++    getMap: (id, here, target) => {
++      const q = [here ? `lat=${here.lat}&lng=${here.lng}` : '', target ? `target=${encodeURIComponent(target)}` : ''].filter(Boolean).join('&');
++      return req('GET', `/games/${id}/map${q ? `?${q}` : ''}`);
++    },
+     verify: (id, b) => req('POST', `/games/${id}/verify`, b),
+     getNotebook: (id) => req('GET', `/games/${id}/notebook`),
+     putMemo: (id, text) => req('PUT', `/games/${id}/memo`, { text }),
+diff --git a/src/api/mock.ts b/src/api/mock.ts
+index 6a1120a..e5e86e7 100644
+--- a/src/api/mock.ts
++++ b/src/api/mock.ts
+@@ -3,7 +3,8 @@
+ // 정답(범인·핵심 단서)은 결과 API 전까지 어떤 응답에도 넣지 않는 규칙을 그대로 지킵니다.
+ 
+ import { distanceM, offsetM } from '@/lib/geo';
+-import { questionsFor, suspectsFor } from '@/lib/players';
++import { suspectsForCase } from '@/lib/caseTemplates';
++import { questionsFor } from '@/lib/players';
+ import type { Api } from './client';
+ import {
+   ApiError,
+@@ -259,11 +260,13 @@ export function createMockApi(): Api {
+     unlocked_at: g.unlocked[c.id] ?? null,
+     is_new: !!g.unlocked[c.id] && !g.seen.has(c.id),
+   });
+-  const nextPlace = (g: MockGame) =>
+-    g.places.find((p) => {
+-      const clue = CLUES.find((c) => c.place_id === p.id)!;
+-      return !g.unlocked[clue.id] && clue.requires.every((r) => g.unlocked[r]);
+-    }) ?? null;
++  // 단서 장소는 순서 없이 자유롭게 방문해요. 목표는 고른 장소, 없으면 아직 인증하지 않은 가장 가까운 장소.
++  const nextPlace = (g: MockGame, from: { lat: number; lng: number }, target?: string) => {
++    const todo = g.places.filter((p) => !g.unlocked[CLUES.find((c) => c.place_id === p.id)!.id]);
++    const picked = target ? todo.find((p) => p.id === target) : undefined;
++    if (picked) return picked;
++    return todo.sort((a, b) => distanceM(from, a) - distanceM(from, b))[0] ?? null;
++  };
+   const remaining = (g: MockGame) =>
+     g.startedAt == null ? g.req.duration_min * 60 : g.req.duration_min * 60 - ((g.endedAt ?? Date.now()) - g.startedAt) / 1000;
+ 
+@@ -310,7 +313,7 @@ export function createMockApi(): Api {
+       const center = { lat: req.lat, lng: req.lng };
+       const scale = req.radius_m === 500 ? 0.55 : 1;
+       if (req.players < 4 || req.players > 7) throw new ApiError(422, '인원은 4~7명이에요');
+-      const suspects = SUSPECTS.slice(0, suspectsFor(req.players));
++      const suspects = SUSPECTS.slice(0, Math.min(SUSPECTS.length, suspectsForCase(req.case_no ?? 0)));
+       games.set(id, {
+         id,
+         req,
+@@ -369,20 +372,17 @@ export function createMockApi(): Api {
+       };
+     },
+ 
+-    async getMap(id, here) {
++    async getMap(id, here, target) {
+       await sleep(jitter(200));
+       const g = get(id);
+       if (g.startedAt == null) g.startedAt = Date.now();
+-      const next = nextPlace(g);
++      const from = here ?? { lat: g.req.lat, lng: g.req.lng };
++      const next = nextPlace(g, from, target);
+       const places: MapPlace[] = g.places.map((p, i) => {
+         const clue = CLUES.find((c) => c.place_id === p.id)!;
+         const verified = !!g.unlocked[clue.id];
+-        const open = verified || p.id === next?.id;
+-        return open
+-          ? { id: p.id, lat: p.lat, lng: p.lng, status: 'open', order: i + 1, name: p.name, category: p.category, verified }
+-          : { id: p.id, lat: p.lat, lng: p.lng, status: 'locked' };
++        return { id: p.id, lat: p.lat, lng: p.lng, status: 'open', order: i + 1, name: p.name, category: p.category, verified };
+       });
+-      const from = here ?? { lat: g.req.lat, lng: g.req.lng };
+       const nextOut = next ? places.find((p) => p.id === next.id)! : null;
+       const route = next ? [from, { lat: from.lat, lng: next.lng }, { lat: next.lat, lng: next.lng }] : [];
+       const routeM = next ? distanceM(route[0], route[1]) + distanceM(route[1], route[2]) : 0;
+@@ -405,7 +405,6 @@ export function createMockApi(): Api {
+       const d = distanceM(body, place);
+       if (d > VERIFY_RADIUS_M) throw new ApiError(422, `단서 장소 반경 50m 밖이에요 (현재 ${Math.round(d)}m)`);
+       const clue = CLUES.find((c) => c.place_id === place.id)!;
+-      if (!clue.requires.every((r) => g.unlocked[r])) throw new ApiError(422, '먼저 다른 단서를 찾아야 열리는 장소예요');
+ 
+       let ok: boolean;
+       let confidence: number;
+@@ -441,7 +440,7 @@ export function createMockApi(): Api {
+       const locked = CLUES.filter((c) => !g.unlocked[c.id]).map((c) => ({
+         id: c.id,
+         place_id: c.place_id,
+-        place_name: c.requires.every((r) => g.unlocked[r]) ? g.places.find((p) => p.id === c.place_id)?.name : undefined,
++        place_name: g.places.find((p) => p.id === c.place_id)?.name,
+         requires: c.requires,
+       }));
+       const timeline: TimelineEntry[] = [
+diff --git a/src/api/types.ts b/src/api/types.ts
+index 911bdca..2dfdf25 100644
+--- a/src/api/types.ts
++++ b/src/api/types.ts
+@@ -93,7 +93,7 @@ export interface GameBriefingRes {
+ // GET /games/{id}/map
+ export interface MapPlace {
+   id: string;
+-  /** 잠긴 장소는 좌표만 내려오므로 나머지는 선택값 */
++  /** 모든 단서 장소는 처음부터 열려 있어 순서 없이 갈 수 있어요. locked는 예전 서버 호환용 */
+   lat: number;
+   lng: number;
+   status: 'open' | 'locked';
+@@ -107,8 +107,9 @@ export interface MapRes {
+   center: LatLng;
+   radius_m: number;
+   places: MapPlace[];
++  /** 목표 장소: 플레이어가 고른 장소(target), 없으면 아직 인증하지 않은 가장 가까운 장소 */
+   next_place: MapPlace | null;
+-  /** 현재 위치 → 다음 장소 도보 경로 */
++  /** 현재 위치 → 목표 장소 도보 경로 */
+   route: LatLng[];
+   route_minutes: number | null;
+   remaining_sec: number;
+diff --git a/src/app/(tabs)/map.tsx b/src/app/(tabs)/map.tsx
+index 9fbaa8a..cff44ed 100644
+--- a/src/app/(tabs)/map.tsx
++++ b/src/app/(tabs)/map.tsx
+@@ -20,6 +20,9 @@ export default function MapScreen() {
+   const [map, setMap] = useState<MapRes | null>(null);
+   const [remaining, setRemaining] = useState<number | null>(null);
+   const [devOpen, setDevOpen] = useState(false);
++  // 플레이어가 고른 목표 장소. 없으면 서버가 가장 가까운 미인증 장소를 목표로 줘요.
++  const [target, setTarget] = useState<string | null>(null);
++  const targetRef = useRef<string | null>(null);
+   const posRef = useRef(position);
+   useEffect(() => {
+     posRef.current = position;
+@@ -27,7 +30,7 @@ export default function MapScreen() {
+ 
+   const load = useCallback(async () => {
+     if (!gameId) return;
+-    const m = await api.getMap(gameId, posRef.current ?? undefined).catch(() => null);
++    const m = await api.getMap(gameId, posRef.current ?? undefined, targetRef.current ?? undefined).catch(() => null);
+     if (m) {
+       setMap(m);
+       setRemaining(m.remaining_sec);
+@@ -52,6 +55,15 @@ export default function MapScreen() {
+     }
+   }, [position, load]);
+ 
++  const pickTarget = useCallback(
++    (id: string | null) => {
++      targetRef.current = id;
++      setTarget(id);
++      load();
++    },
++    [load],
++  );
++
+   // 남은 시간 카운트다운
+   useEffect(() => {
+     const t = setInterval(() => setRemaining((r) => (r == null ? r : Math.max(0, r - 1))), 1000);
+@@ -61,9 +73,12 @@ export default function MapScreen() {
+   if (!map) return <SafeAreaView style={styles.screen}><Loading label="지도를 불러오는 중" /></SafeAreaView>;
+ 
+   const me = position ?? map.center;
+-  const next = map.next_place;
++  // 순서와 상관없이, 반경 50m 안에 있는 미인증 장소가 있으면 그곳을 먼저 인증할 수 있게 해요.
++  const nearby = map.places.find((p) => !p.verified && p.status !== 'locked' && distanceM(me, p) <= VERIFY_RADIUS);
++  const next = nearby ?? map.next_place;
+   const dist = next ? distanceM(me, next) : null;
+   const inRange = dist != null && dist <= VERIFY_RADIUS;
++  const chosen = !!target && next?.id === target;
+   const found = map.places.filter((p) => p.verified).length;
+   const lowTime = remaining != null && remaining < 300;
+ 
+@@ -77,7 +92,9 @@ export default function MapScreen() {
+         route={map.route}
+         nextId={next?.id}
+         onPressPlace={(p) => {
+-          if (p.id === next?.id && inRange) router.push({ pathname: '/verify/[placeId]', params: { placeId: p.id } });
++          if (p.verified) return;
++          if (distanceM(me, p) <= VERIFY_RADIUS) router.push({ pathname: '/verify/[placeId]', params: { placeId: p.id } });
++          else pickTarget(p.id);
+         }}
+       />
+ 
+@@ -103,7 +120,7 @@ export default function MapScreen() {
+         <View style={styles.dev}>
+           <Text style={[font.caption, { color: colors.accent }]}>개발용 위치 시뮬레이션</Text>
+           <Button
+-            label="다음 단서 장소 앞으로 이동"
++            label="목표 장소 앞으로 이동"
+             variant="secondary"
+             disabled={!next}
+             onPress={() => next && setSimulated(offsetM(next, 12, -18))}
+@@ -118,13 +135,16 @@ export default function MapScreen() {
+         {next ? (
+           <>
+             <View style={styles.sheetHead}>
+-              <Badge label={`다음 단서 · ${next.order ?? ''}번`} />
++              <Badge label={inRange ? '도착한 장소' : chosen ? `내가 고른 장소 · ${next.order ?? ''}번` : `가장 가까운 장소 · ${next.order ?? ''}번`} />
+               {next.category ? <Text style={font.small}>{next.category}</Text> : null}
+             </View>
+-            <Text style={font.h2}>{next.name ?? '다음 단서 장소'}</Text>
++            <Text style={font.h2}>{next.name ?? '단서 장소'}</Text>
+             <Text style={[font.small, { marginTop: 2 }]}>
+               {inRange ? '반경 50m 안에 도착했어요' : `${formatDistance(dist ?? 0)} · 도보 약 ${map.route_minutes ?? '-'}분 · 파란 점선을 따라가세요`}
+             </Text>
++            <Text style={[font.small, { marginTop: 2, color: colors.textMute }]}>
++              단서 장소는 순서 없이 갈 수 있어요. 지도에서 다른 장소를 누르면 목표가 바뀌어요.
++            </Text>
+             <Button
+               style={{ marginTop: space.md }}
+               label={inRange ? '현장 인증하기' : '도착하면 인증할 수 있어요'}
+diff --git a/src/app/(tabs)/notebook.tsx b/src/app/(tabs)/notebook.tsx
+index 49d4fdc..d06482f 100644
+--- a/src/app/(tabs)/notebook.tsx
++++ b/src/app/(tabs)/notebook.tsx
+@@ -75,7 +75,7 @@ export default function NotebookScreen() {
+               <Text style={{ fontSize: 20 }}>🔒</Text>
+               <View style={{ flex: 1 }}>
+                 <Text style={[font.body, { color: colors.textDim }]}>잠긴 단서</Text>
+-                <Text style={font.small}>{c.place_name ? `‘${c.place_name}’에서 현장 인증하면 열려요` : '앞의 단서를 먼저 찾아야 위치가 공개돼요'}</Text>
++                <Text style={font.small}>{c.place_name ? `‘${c.place_name}’에서 현장 인증하면 열려요` : '지도의 단서 장소에서 현장 인증하면 열려요'}</Text>
+               </View>
+             </View>
+           ))}
+diff --git a/src/app/new.tsx b/src/app/new.tsx
+index b6edba9..1e005d2 100644
+--- a/src/app/new.tsx
++++ b/src/app/new.tsx
+@@ -8,7 +8,7 @@ import type { Theme, Tier } from '@/api/types';
+ import { KakaoMap } from '@/components/kakao/KakaoMap';
+ import { Button, Card, ErrorText, Screen, SectionLabel, Segmented } from '@/components/ui';
+ import { DEFAULT_LOCATION } from '@/lib/geo';
+-import { PLAYER_OPTIONS, Players, questionsFor, suspectsFor } from '@/lib/players';
++import { PLAYER_OPTIONS, Players, questionsFor } from '@/lib/players';
+ import { CASE_NUMBERS, CASE_TITLES, difficultyFor, levelLabel } from '@/lib/caseTemplates';
+ import { THEMES } from '@/lib/themes';
+ import { useLocation } from '@/state/location';
+@@ -182,7 +182,7 @@ export default function NewGameScreen() {
+       <Segmented<Players>
+         value={players}
+         onChange={setPlayers}
+-        options={PLAYER_OPTIONS.map((n) => ({ label: `${n}명`, value: n, sub: `용의자 ${suspectsFor(n)}명` }))}
++        options={PLAYER_OPTIONS.map((n) => ({ label: `${n}명`, value: n }))}
+       />
+       <Text style={[font.small, { marginTop: space.sm }]}>
+         기기 1대를 돌려가며 함께 플레이해요. 질문 {questionsFor(players)}회를 탐정 {players}명이 차례대로 나눠 써요.
+@@ -193,11 +193,13 @@ export default function NewGameScreen() {
+         value={duration}
+         onChange={setDuration}
+         options={[
+-          { label: '40분', value: 40, sub: '단서 4곳' },
+-          { label: '60분', value: 60, sub: '단서 5~6곳' },
++          { label: '40분', value: 40 },
++          { label: '60분', value: 60 },
+         ]}
+       />
+ 
++      <Text style={[font.small, { marginTop: space.sm }]}>제한 시간이에요. 단서 수는 플레이 시간이 아니라 고른 사건에 따라 정해져요.</Text>
++
+       <SectionLabel>반경</SectionLabel>
+       <Segmented<500 | 1000>
+         value={radius}
+diff --git a/src/lib/caseTemplates.ts b/src/lib/caseTemplates.ts
+index 72a86a8..c86821e 100644
+--- a/src/lib/caseTemplates.ts
++++ b/src/lib/caseTemplates.ts
+@@ -92,3 +92,9 @@ export function difficultyFor(n: number): 1 | 2 | 3 {
+   if (n === 0) return 2;
+   return n <= 4 ? 1 : n <= 7 ? 2 : 3;
+ }
++
++/** 사건 번호별 용의자 수(1·2번 4명 → 9·10번 8명). 0(무작위)은 서버가 고른 사건을 따릅니다. 앱 화면에는 보여 주지 않습니다. */
++export function suspectsForCase(n: number): number {
++  if (n <= 0) return 5;
++  return 4 + Math.floor((Math.min(n, 10) - 1) / 2);
++}
+-- 
+2.43.0
+

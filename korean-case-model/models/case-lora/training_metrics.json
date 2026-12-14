@@ -1,0 +1,17 @@
+{
+  "base_model": "kakaocorp/kanana-1.5-2.1b-instruct-2505",
+  "revision": "7df4bc35ccd610e451809d7106e1c3cf82bfd44c",
+  "steps": 60,
+  "train_examples": 144,
+  "validation_examples": 18,
+  "train_loss": 0.6546071852246921,
+  "eval_loss": 0.06950637698173523,
+  "eval_runtime": 1.0754,
+  "eval_samples_per_second": 16.738,
+  "eval_steps_per_second": 16.738,
+  "epoch": 0.8333333333333334,
+  "train_runtime": 27.1425,
+  "purpose": "한국어 사건 도입부 JSON 형식과 문체 적응",
+  "data_type": "authored_synthetic",
+  "limitations": "추리 능력 전체를 학습한 모델은 아님. 논리 구조는 코드로 생성/검사함."
+}

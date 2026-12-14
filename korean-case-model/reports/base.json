@@ -1,0 +1,83 @@
+{
+  "label": "base",
+  "cases": 6,
+  "passed": 5,
+  "scope": "유형당 1건. JSON/한국어/장소 포함/코드 추리 구조 검사. 의미 일관성과 재미를 보증하는 벤치마크가 아님.",
+  "results": [
+    {
+      "category": "도난",
+      "success": true,
+      "title": "별무리 문화관 대본 실종 사건",
+      "logic_errors": [],
+      "model": "kakaocorp/kanana-1.5-2.1b-instruct-2505",
+      "revision": "7df4bc35ccd610e451809d7106e1c3cf82bfd44c",
+      "adapter": null,
+      "device": "cuda",
+      "attempts": 2,
+      "output_tokens": 451,
+      "elapsed_seconds": 14.4,
+      "mode": "local_llm"
+    },
+    {
+      "category": "실종",
+      "success": true,
+      "title": "별무리 문화관 실종 사건",
+      "logic_errors": [],
+      "model": "kakaocorp/kanana-1.5-2.1b-instruct-2505",
+      "revision": "7df4bc35ccd610e451809d7106e1c3cf82bfd44c",
+      "adapter": null,
+      "device": "cuda",
+      "attempts": 2,
+      "output_tokens": 355,
+      "elapsed_seconds": 8.9,
+      "mode": "local_llm"
+    },
+    {
+      "category": "사기",
+      "success": true,
+      "title": "별무리 문화관 사기 사건",
+      "logic_errors": [],
+      "model": "kakaocorp/kanana-1.5-2.1b-instruct-2505",
+      "revision": "7df4bc35ccd610e451809d7106e1c3cf82bfd44c",
+      "adapter": null,
+      "device": "cuda",
+      "attempts": 2,
+      "output_tokens": 372,
+      "elapsed_seconds": 9.39,
+      "mode": "local_llm"
+    },
+    {
+      "category": "협박편지",
+      "success": false,
+      "error": "모델 출력 검증 실패. 정적 예시로 대체하지 않았습니다: Expecting value: line 3 column 14 (char 46); Expecting value: line 3 column 14 (char 37)"
+    },
+    {
+      "category": "훼손",
+      "success": true,
+      "title": "별무리 문화관의 역사 지도 훼손",
+      "logic_errors": [],
+      "model": "kakaocorp/kanana-1.5-2.1b-instruct-2505",
+      "revision": "7df4bc35ccd610e451809d7106e1c3cf82bfd44c",
+      "adapter": null,
+      "device": "cuda",
+      "attempts": 1,
+      "output_tokens": 200,
+      "elapsed_seconds": 4.98,
+      "mode": "local_llm"
+    },
+    {
+      "category": "살인",
+      "success": true,
+      "title": "별무리 문화관의 침묵",
+      "logic_errors": [],
+      "model": "kakaocorp/kanana-1.5-2.1b-instruct-2505",
+      "revision": "7df4bc35ccd610e451809d7106e1c3cf82bfd44c",
+      "adapter": null,
+      "device": "cuda",
+      "attempts": 2,
+      "output_tokens": 419,
+      "elapsed_seconds": 10.48,
+      "mode": "local_llm"
+    }
+  ]
+}

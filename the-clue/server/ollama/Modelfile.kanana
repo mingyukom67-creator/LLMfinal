@@ -1,0 +1,9 @@
+FROM hf.co/mradermacher/kanana-1.5-8b-instruct-2505-GGUF:Q5_K_M
+TEMPLATE """{{- range $i, $m := .Messages }}{{- if eq $i 0 }}<|begin_of_text|>{{ end }}<|start_header_id|>{{ $m.Role }}<|end_header_id|>
+
+{{ $m.Content }}<|eot_id|>{{ end }}<|start_header_id|>assistant<|end_header_id|>
+
+"""
+PARAMETER stop "<|eot_id|>"
+PARAMETER stop "<|start_header_id|>"
+PARAMETER stop "<|end_header_id|>"

@@ -1,0 +1,7 @@
+{
+ "parser": "tree",
+ "stories": 246,
+ "skipped": 4,
+ "train": 666,
+ "val": 72
+}
